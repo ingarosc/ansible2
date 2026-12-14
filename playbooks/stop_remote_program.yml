@@ -1,0 +1,8 @@
+---
+# Stops the program started by run_remote_program.yml and removes its scheduled task.
+# Run: ansible-playbook playbooks/stop_remote_program.yml -i inventory/otn_gpus.ini
+- name: Stop the program on the target PCs
+  hosts: all
+  gather_facts: false
+  roles:
+    - stop_remote_program

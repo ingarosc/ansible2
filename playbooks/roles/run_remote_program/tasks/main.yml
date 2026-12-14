@@ -1,0 +1,31 @@
+---
+- name: Ensure destination folder exists (creates nested parents)
+  ansible.windows.win_file:
+    path: "{{ program_dest_path | win_dirname }}"
+    state: directory
+
+- name: Copy program from this PC to the target
+  ansible.windows.win_copy:
+    src: "{{ program_source_path }}"
+    dest: "{{ program_dest_path }}"
+
+- name: Double-confirm the program is not already running before starting it again
+  ansible.windows.win_command: taskkill /IM gpus.exe /f
+  failed_when: false
+
+- name: Create a one-time scheduled task in the logged-on user's session
+  ansible.windows.win_command: >-
+    schtasks /create /tn "{{ program_task_name }}"
+    /tr "{{ program_run_command }}"
+    /sc once /st 23:59 /ru SYSTEM /rl highest /f
+
+- name: Start the scheduled task now
+  ansible.windows.win_command: schtasks /run /tn "{{ program_task_name }}"
+  register: remote_program_job
+
+- name: Remove the task definition (the program keeps running)
+  ansible.windows.win_command: schtasks /delete /tn "{{ program_task_name }}" /f
+
+- name: Report the program has started
+  ansible.builtin.debug:
+    msg: "Started {{ program_dest_path }} on {{ inventory_hostname }}, visible in the logged-on user's session (task: {{ program_task_name }}, auto-removed after it runs, will not restart on reboot)"

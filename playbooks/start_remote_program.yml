@@ -1,0 +1,9 @@
+---
+# Copies program_source_path (local, set in inventory) to each target PC and
+# starts it there without waiting for it to finish.
+# Run: ansible-playbook playbooks/run_remote_program.yml -i inventory/otn_gpus.ini
+- name: Copy and run a program on the target PCs
+  hosts: all
+  gather_facts: false
+  roles:
+    - run_remote_program

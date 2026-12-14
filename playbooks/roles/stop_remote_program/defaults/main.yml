@@ -1,0 +1,8 @@
+---
+# Where the program lands and the scheduled task used to start/stop it.
+# These normally come from inventory vars; keep them identical between
+# run_remote_program and stop_remote_program so stop can find the same task.
+program_dest_path: "C:\\OSC\\RemotePrograms\\{{ program_source_path | basename }}"
+program_run_args: ""   # e.g. "--silent --config C:\\OSC\\cfg.ini"
+program_run_command: "\"{{ program_dest_path }}\" {{ program_run_args }}"
+program_task_name: "OSC_{{ program_source_path | basename | regex_replace('[^A-Za-z0-9_]', '_') }}"

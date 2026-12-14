@@ -1,0 +1,26 @@
+---
+- name: Stop the scheduled task if it is running
+  ansible.windows.win_command: schtasks /end /tn "{{ program_task_name }}"
+  register: remote_program_end
+  failed_when: false
+
+- name: Make sure the program's process is not still running
+  ansible.windows.win_command: taskkill /IM gpus.exe /F
+  failed_when: false
+
+- name: Remove the scheduled task
+  ansible.windows.win_command: schtasks /delete /tn "{{ program_task_name }}" /f
+  register: remote_program_delete
+  failed_when: false
+
+- name: Report the program has been stopped
+  ansible.builtin.debug:
+    msg: "Stopped {{ program_dest_path }} on {{ inventory_hostname }} (task: {{ program_task_name }})"
+
+- name: Delete Files from destination folder
+  ansible.windows.win_file:
+    path: "{{ item }}"
+    state: absent
+  with_items:
+    - "{{ program_dest_path }}"
+    - "c:/workspace/tmp/gpus.bat"

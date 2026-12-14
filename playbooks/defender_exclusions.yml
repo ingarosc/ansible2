@@ -1,0 +1,14 @@
+---
+# Add:    ansible-playbook playbooks/defender_exclusions.yml -i <inv> -e action=add
+# Remove: ansible-playbook playbooks/defender_exclusions.yml -i <inv> -e action=remove
+- name: Manage Windows Defender exclusions
+  hosts: all
+  gather_facts: false
+  vars:
+    defender_exclusion_paths: []
+    defender_exclusion_extensions: []
+    defender_exclusion_processes: []
+  roles:
+    - role: defender_exclusions_add
+    
+

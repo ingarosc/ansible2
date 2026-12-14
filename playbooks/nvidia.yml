@@ -1,0 +1,60 @@
+# install_nvidia.yml
+# Run: ansible-playbook -i inventory/otn.ini install_nvidia.yml --limit lb
+
+- name: Install NVIDIA driver only (no NVIDIA app)
+  hosts: all
+  gather_facts: false
+  vars_prompt:
+    - name: win_pass
+      prompt: "Windows password"
+      private: true
+  vars:
+    share: '\\172.16.4.20\osc\tmp\driers'
+    nvidia_exe: '621.47-desktop-win10-win11-64bit-international-dch-whql.exe'
+    sevenzip_exe: '7z2606-x64.exe'
+    ansible_become: true
+    ansible_become_method: runas
+    ansible_become_user: "{{ ansible_user }}"
+    ansible_become_password: "{{ win_pass }}"
+  tasks:
+    - name: Create temp folder
+      ansible.windows.win_file:
+        path: C:\Temp
+        state: directory
+
+    - name: Copy 7-Zip installer from the share
+      ansible.windows.win_copy:
+        src: "{{ share }}\\{{ sevenzip_exe }}"
+        dest: C:\Temp\7z_installer.exe
+        remote_src: true
+
+    - name: Install 7-Zip silently
+      ansible.windows.win_command: C:\Temp\7z_installer.exe /S
+      args:
+        creates: C:\Program Files\7-Zip\7z.exe
+
+    - name: Copy NVIDIA installer from the share
+      ansible.windows.win_copy:
+        src: "{{ share }}\\{{ nvidia_exe }}"
+        dest: C:\Temp\nvidia_installer.exe
+        remote_src: true
+
+    - name: Extract NVIDIA installer
+      ansible.windows.win_command: '"C:\Program Files\7-Zip\7z.exe" x C:\Temp\nvidia_installer.exe -oC:\Temp\nvidia -y'
+
+    - name: Install Display.Driver silently
+      ansible.windows.win_command: C:\Temp\nvidia\setup.exe -s -n -noeula Display.Driver
+      register: nvidia
+      failed_when: nvidia.rc not in [0, 1]
+
+    - name: Reboot to finish the driver install
+      ansible.windows.win_reboot:
+
+    - name: Clean up
+      ansible.windows.win_file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - C:\Temp\nvidia
+        - C:\Temp\nvidia_installer.exe
+        - C:\Temp\7z_installer.exe

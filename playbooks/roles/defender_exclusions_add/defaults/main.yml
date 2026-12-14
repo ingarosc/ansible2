@@ -1,0 +1,8 @@
+---
+# Exclusions to ADD to Microsoft Defender
+defender_exclusion_path: ''         # single path, normally set in inventory
+defender_exclusion_paths: []         # extra paths, e.g. ['C:\Program Files\MyApp', 'D:\Data']
+defender_exclusion_extensions: []   # e.g. ['.log', 'tmp']
+defender_exclusion_processes: []    # e.g. ['myapp.exe']
+# Effective list used by the role
+defender_exclusion_all_paths: "{{ ([defender_exclusion_path] if defender_exclusion_path else []) + defender_exclusion_paths }}"

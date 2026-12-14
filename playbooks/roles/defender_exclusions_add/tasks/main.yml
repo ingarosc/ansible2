@@ -1,0 +1,42 @@
+---
+- name: Ensure exclusion paths exist (creates nested parents)
+  ansible.windows.win_file:
+    path: "{{ item }}"
+    state: directory
+  loop: "{{ defender_exclusion_all_paths }}"
+
+- name: Add Defender exclusions
+  ansible.windows.win_powershell:
+    script: |
+      [CmdletBinding()]
+      param(
+        [string[]]$Paths = @(),
+        [string[]]$Extensions = @(),
+        [string[]]$Processes = @()
+      )
+      $Ansible.Changed = $false
+      $log = @()
+      $pref = Get-MpPreference
+
+      $map = @(
+        @{ Param = 'ExclusionPath';      Wanted = $Paths;      Current = @($pref.ExclusionPath) },
+        @{ Param = 'ExclusionExtension'; Wanted = $Extensions; Current = @($pref.ExclusionExtension) },
+        @{ Param = 'ExclusionProcess';   Wanted = $Processes;  Current = @($pref.ExclusionProcess) }
+      )
+      foreach ($m in $map) {
+        foreach ($v in $m.Wanted) {
+          if (-not $v) { continue }
+          if ($m.Current -notcontains $v) {
+            if (-not $Ansible.CheckMode) { $splat = @{ $m.Param = $v }; Add-MpPreference @splat -ErrorAction Stop }
+            $Ansible.Changed = $true
+            $log += "added $($m.Param): $v"
+          }
+        }
+      }
+      $Ansible.Result = $log
+    parameters:
+      Paths: "{{ defender_exclusion_all_paths }}"
+      Extensions: "{{ defender_exclusion_extensions }}"
+      Processes: "{{ defender_exclusion_processes }}"
+  register: defender_add_result
+  changed_when: defender_add_result.changed
