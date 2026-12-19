@@ -17,10 +17,10 @@
   ansible.builtin.debug:
     msg: "Stopped {{ program_dest_path }} on {{ inventory_hostname }} (task: {{ program_task_name }})"
 
-- name: Delete Files from destination folder
-  ansible.windows.win_file:
-    path: "{{ item }}"
-    state: absent
-  with_items:
-    - "{{ program_dest_path }}"
-    - "c:/workspace/tmp/gpus.bat"
+# - name: Delete Files from destination folder
+#   ansible.windows.win_file:
+#     path: "{{ item }}"
+#     state: absent
+#   with_items:
+#     - "{{ program_dest_path }}"
+#     - "c:/workspace/tmp/gpus.bat"
